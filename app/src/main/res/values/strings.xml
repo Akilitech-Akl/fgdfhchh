@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Discipline</string>
+    <string name="service_label">Discipline – Protection</string>
+    <string name="service_description">Discipline utilise l\'accessibilité uniquement pour savoir quelle application est ouverte, afin de bloquer les applications non autorisées pendant tes sessions et tant que tes tâches du jour ne sont pas cochées. Aucune donnée ne quitte ton téléphone.</string>
+</resources>
