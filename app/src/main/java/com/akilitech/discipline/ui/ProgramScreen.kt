@@ -144,7 +144,10 @@ private fun RuleList(rules: List<Rule>, locked: Boolean, onEdit: (Rule) -> Unit)
                         Text(r.name, fontWeight = FontWeight.SemiBold, color = if (r.enabled) Ink else Muted)
                         val time = if (r.type == RuleType.TASK) "dès ${r.startMin.hhmm()}"
                         else "${r.startMin.hhmm()} – ${r.endMin.hhmm()}"
-                        Text("$time · ${daysSummary(r.days)}", color = Muted, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            "$time · ${daysSummary(r.days)} · ${if (r.totalBlock) "blocage total" else "souple"}",
+                            color = Muted, style = MaterialTheme.typography.bodySmall,
+                        )
                         if (r.extraApps.isNotEmpty()) {
                             Text(
                                 "+ ${r.extraApps.size} app${if (r.extraApps.size > 1) "s" else ""} autorisée${if (r.extraApps.size > 1) "s" else ""}",
@@ -179,6 +182,7 @@ fun RuleEditor(
     var end by remember { mutableStateOf(initial?.takeIf { it.type == RuleType.SESSION }?.endMin ?: (9 * 60)) }
     var days by remember { mutableStateOf(initial?.days ?: (1..7).toSet()) }
     var apps by remember { mutableStateOf(initial?.extraApps ?: emptySet()) }
+    var total by remember { mutableStateOf(initial?.totalBlock ?: true) }
     var pickStart by remember { mutableStateOf(false) }
     var pickEnd by remember { mutableStateOf(false) }
     var pickApps by remember { mutableStateOf(false) }
@@ -272,6 +276,20 @@ fun RuleEditor(
                 }
 
                 Spacer(Modifier.height(20.dp))
+                Text("Niveau de blocage", color = Muted, style = MaterialTheme.typography.labelLarge)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TypeChoice(
+                        "Total", "Tout est bloqué, même l'accueil. Seuls les appels passent.",
+                        total, !readOnly, Modifier.weight(1f),
+                    ) { total = true }
+                    TypeChoice(
+                        "Souple", "Les apps autorisées (WhatsApp, Chrome…) restent ouvertes.",
+                        !total, !readOnly, Modifier.weight(1f),
+                    ) { total = false }
+                }
+
+                Spacer(Modifier.height(20.dp))
                 Text("Applications en plus", color = Muted, style = MaterialTheme.typography.labelLarge)
                 InfoLine("Utilisables pendant cette règle en plus des apps autorisées (ex. Claude pour l'anglais, une app de Coran pour la prière).")
                 Spacer(Modifier.height(8.dp))
@@ -302,6 +320,7 @@ fun RuleEditor(
                                 endMin = if (type == RuleType.SESSION) end else start,
                                 days = days,
                                 extraApps = apps,
+                                totalBlock = total,
                             )
                         )
                     },

@@ -11,6 +11,16 @@ import com.akilitech.discipline.data.Store
 
 data class AppInfo(val pkg: String, val label: String)
 
+/** Décision pour l'application au premier plan. */
+enum class Verdict {
+    /** Autorisée : on retire l'écran de blocage. */
+    ALLOW,
+    /** Interdite : on affiche l'écran de blocage par-dessus. */
+    BLOCK,
+    /** Fenêtre système (volet de notifications, clavier…) : on ne change rien. */
+    NEUTRAL,
+}
+
 object AppCatalog {
 
     /** Paramètres & désinstallation : bloqués pendant un blocage (anti-triche) si l'option est active. */
@@ -21,12 +31,12 @@ object AppCatalog {
         "com.samsung.android.packageinstaller",
         "com.miui.securitycenter",
         "com.coloros.safecenter",
+        "com.samsung.android.lool", // Entretien de l'appareil (Samsung)
+        "com.samsung.android.sm.devicesecurity",
     )
 
-    /** Toujours autorisés : système, appels, urgences, permissions. */
-    private val SYSTEM_ALWAYS = setOf(
-        "android",
-        "com.android.systemui",
+    /** Appels téléphoniques : toujours autorisés, même en blocage total. */
+    private val CALL_PACKAGES = setOf(
         "com.android.server.telecom",
         "com.android.phone",
         "com.android.incallui",
@@ -37,42 +47,86 @@ object AppCatalog {
         "com.android.emergency",
         "com.google.android.apps.safetyhub",
         "com.android.stk",
+    )
+
+    /** Fenêtres système qui ne doivent ni bloquer ni débloquer. */
+    private val NEUTRAL_PACKAGES = setOf(
+        "android",
+        "com.android.systemui",
         "com.google.android.permissioncontroller",
         "com.android.permissioncontroller",
     )
 
-    private var cache: Set<String>? = null
-    private var cacheAt = 0L
+    private val VOIP_PACKAGES = setOf("com.whatsapp", "com.whatsapp.w4b")
 
-    fun alwaysAllowed(ctx: Context): Set<String> {
+    private var cachedAt = 0L
+    private var launchers: Set<String> = emptySet()
+    private var keyboards: Set<String> = emptySet()
+    private var defaultDialer: String? = null
+    private var defaultSms: String? = null
+
+    private fun refresh(ctx: Context) {
         val now = SystemClock.elapsedRealtime()
-        cache?.let { if (now - cacheAt < 60_000) return it }
-        val s = SYSTEM_ALWAYS.toMutableSet()
-        s.add(ctx.packageName)
+        if (now - cachedAt < 60_000 && cachedAt != 0L) return
         val pm = ctx.packageManager
-        // Écran d'accueil (launcher)
-        runCatching {
+        launchers = runCatching {
             pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
-                .forEach { s.add(it.activityInfo.packageName) }
-        }
-        // Claviers
-        runCatching {
+                .map { it.activityInfo.packageName }
+                .filter { it !in SETTINGS_PACKAGES } // « FallbackHome » des Paramètres
+                .toSet()
+        }.getOrDefault(emptySet())
+        keyboards = runCatching {
             ctx.getSystemService(InputMethodManager::class.java)?.enabledInputMethodList
-                ?.forEach { s.add(it.packageName) }
-        }
-        // Téléphone et SMS par défaut
-        runCatching { ctx.getSystemService(TelecomManager::class.java)?.defaultDialerPackage?.let { s.add(it) } }
-        runCatching { Telephony.Sms.getDefaultSmsPackage(ctx)?.let { s.add(it) } }
-        cache = s
-        cacheAt = now
-        return s
+                ?.map { it.packageName }?.toSet()
+        }.getOrNull() ?: emptySet()
+        defaultDialer = runCatching { ctx.getSystemService(TelecomManager::class.java)?.defaultDialerPackage }.getOrNull()
+        defaultSms = runCatching { Telephony.Sms.getDefaultSmsPackage(ctx) }.getOrNull()
+        cachedAt = now
     }
 
-    fun isAllowed(ctx: Context, pkg: String, state: BlockState): Boolean {
-        if (pkg == ctx.packageName) return true
-        if (pkg in SETTINGS_PACKAGES) return !Store.blockSettings
-        if (pkg in alwaysAllowed(ctx)) return true
-        return pkg in Store.allowedApps() || pkg in state.extraAllowed
+    fun isLauncher(ctx: Context, pkg: String): Boolean {
+        refresh(ctx); return pkg in launchers
+    }
+
+    /** Paquets toujours utilisables (appels) — sert à l'affichage de l'écran de blocage. */
+    fun callApps(ctx: Context): Set<String> {
+        refresh(ctx)
+        return CALL_PACKAGES + setOfNotNull(defaultDialer)
+    }
+
+    private fun looksLikeCallScreen(cls: String?): Boolean {
+        val c = cls?.lowercase() ?: return false
+        return "voip" in c || "call" in c
+    }
+
+    fun verdict(ctx: Context, pkg: String, cls: String?, state: BlockState): Verdict {
+        refresh(ctx)
+        if (pkg == ctx.packageName) {
+            // Nos propres écrans (l'appli Discipline) sont autorisés ; notre calque de blocage est neutre.
+            return if (cls != null && cls.startsWith("com.akilitech.discipline.ui.")) Verdict.ALLOW else Verdict.NEUTRAL
+        }
+        if (pkg in NEUTRAL_PACKAGES || pkg in keyboards) return Verdict.NEUTRAL
+        if (pkg in CALL_PACKAGES || pkg == defaultDialer) return Verdict.ALLOW
+        if (pkg in VOIP_PACKAGES && looksLikeCallScreen(cls)) return Verdict.ALLOW
+        if (pkg in SETTINGS_PACKAGES) return if (Store.blockSettings) Verdict.BLOCK else Verdict.ALLOW
+        if (pkg in state.extraAllowed) return Verdict.ALLOW
+        if (pkg in launchers) {
+            val callPass = Store.callPassUntil > System.currentTimeMillis()
+            return if (!state.total || callPass) Verdict.ALLOW else Verdict.BLOCK
+        }
+        if (state.total) return Verdict.BLOCK
+        if (pkg in Store.allowedApps() || pkg == defaultSms) return Verdict.ALLOW
+        return Verdict.BLOCK
+    }
+
+    /** Apps qu'on peut ouvrir depuis l'écran de blocage. */
+    fun usableApps(ctx: Context, state: BlockState): List<String> {
+        refresh(ctx)
+        val base = if (state.total) state.extraAllowed
+        else Store.allowedApps() + state.extraAllowed + setOfNotNull(defaultSms)
+        return (base + setOfNotNull(defaultDialer))
+            .filter { it != ctx.packageName && it !in SETTINGS_PACKAGES && isLaunchable(ctx, it) }
+            .distinct()
     }
 
     fun launchableApps(ctx: Context): List<AppInfo> {

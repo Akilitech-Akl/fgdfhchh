@@ -24,6 +24,8 @@ data class Rule(
     /** Applications autorisées en plus pendant cette règle (ex. Claude pour l'anglais). */
     val extraApps: Set<String> = emptySet(),
     val enabled: Boolean = true,
+    /** true = blocage total (seuls les appels passent). false = les apps autorisées restent utilisables. */
+    val totalBlock: Boolean = true,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
@@ -34,6 +36,7 @@ data class Rule(
         put("end", endMin)
         put("apps", JSONArray(extraApps.toList()))
         put("enabled", enabled)
+        put("total", totalBlock)
     }
 
     companion object {
@@ -50,6 +53,7 @@ data class Rule(
                 extraApps = if (appsArr == null) emptySet()
                 else (0 until appsArr.length()).map { appsArr.getString(it) }.toSet(),
                 enabled = o.optBoolean("enabled", true),
+                totalBlock = o.optBoolean("total", true),
             )
         }
     }

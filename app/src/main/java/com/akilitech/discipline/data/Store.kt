@@ -117,7 +117,9 @@ object Store {
         o.put(date.toString(), JSONArray(set.toList()))
         val cutoff = date.minusDays(120).toString()
         o.keys().asSequence().toList().filter { it < cutoff }.forEach { o.remove(it) }
-        prefs.edit().putString("done", o.toString()).apply()
+        val e = prefs.edit().putString("done", o.toString())
+        if (done && prefs.getString("ttId", null) == ruleId) e.remove("ttId").remove("ttStart").remove("ttUntil")
+        e.apply()
         bump()
     }
 
@@ -149,6 +151,58 @@ object Store {
             .apply()
         bump()
     }
+
+    // ---------- Focus travail ----------
+
+    val focusStart: Long get() = prefs.getLong("focusStart", 0L)
+    val focusLabel: String get() = prefs.getString("focusLabel", "Travail") ?: "Travail"
+    val focusTotal: Boolean get() = prefs.getBoolean("focusTotal", true)
+    var lastFocusMinutes: Int
+        get() = prefs.getInt("lastFocusMin", 30)
+        set(v) {
+            prefs.edit().putInt("lastFocusMin", v).apply()
+        }
+
+    fun startFocus(minutes: Int, label: String, total: Boolean) {
+        val now = System.currentTimeMillis()
+        prefs.edit()
+            .putLong("focusStart", now)
+            .putLong("focusUntil", now + minutes * 60_000L)
+            .putString("focusLabel", label)
+            .putBoolean("focusTotal", total)
+            .putInt("lastFocusMin", minutes)
+            .apply()
+        bump()
+    }
+
+    // ---------- Minuteur de tâche (« je m'y mets maintenant ») ----------
+
+    val taskTimerId: String? get() = prefs.getString("ttId", null)
+    val taskTimerStart: Long get() = prefs.getLong("ttStart", 0L)
+    val taskTimerUntil: Long get() = prefs.getLong("ttUntil", 0L)
+
+    fun startTaskTimer(ruleId: String, minutes: Int) {
+        val now = System.currentTimeMillis()
+        prefs.edit()
+            .putString("ttId", ruleId)
+            .putLong("ttStart", now)
+            .putLong("ttUntil", now + minutes * 60_000L)
+            .apply()
+        bump()
+    }
+
+    fun clearTaskTimer() {
+        prefs.edit().remove("ttId").remove("ttStart").remove("ttUntil").apply()
+        bump()
+    }
+
+    // ---------- Laissez-passer appel (45 s pour décrocher) ----------
+
+    var callPassUntil: Long
+        get() = prefs.getLong("callPass", 0L)
+        set(v) {
+            prefs.edit().putLong("callPass", v).apply(); bump()
+        }
 
     // ---------- Réglages ----------
 

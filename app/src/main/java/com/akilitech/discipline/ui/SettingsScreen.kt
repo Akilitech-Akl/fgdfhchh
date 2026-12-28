@@ -1,7 +1,11 @@
 package com.akilitech.discipline.ui
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,6 +41,7 @@ fun SettingsScreen() {
     val state = remember(version, now / 2000) { BlockEngine.evaluate() }
     val guardOn = remember(now / 2000) { GuardService.isEnabled(ctx) }
     val locked = Store.strictMode && state.restricted
+    val phoneLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     Column(
         Modifier
@@ -69,6 +74,29 @@ fun SettingsScreen() {
             }
         }
 
+        SectionTitle("Appels")
+        CardBox {
+            Column {
+                Text("Les appels passent toujours", fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Pendant un appel (téléphone ou WhatsApp), l'écran de blocage se retire tout seul. " +
+                        "Autorise la détection des appels pour que ça marche aussi quand ça sonne.",
+                    color = Muted, style = MaterialTheme.typography.bodySmall,
+                )
+                val phoneGranted = remember(now / 2000) {
+                    ctx.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
+                }
+                Spacer(Modifier.height(10.dp))
+                if (phoneGranted) {
+                    Text("✓ Détection des appels activée", color = Good, fontWeight = FontWeight.SemiBold)
+                } else {
+                    OutlinedButton(onClick = { phoneLauncher.launch(Manifest.permission.READ_PHONE_STATE) }) {
+                        Text("Autoriser la détection des appels")
+                    }
+                }
+            }
+        }
+
         SectionTitle("Anti-triche")
         if (locked) {
             Text(
@@ -93,7 +121,7 @@ fun SettingsScreen() {
                 Spacer(Modifier.height(14.dp))
                 SettingSwitch(
                     "Pause d'urgence",
-                    "Depuis l'écran de blocage : ${Store.EMERGENCY_MINUTES} minutes de pause, ${Store.EMERGENCY_PER_DAY} fois par jour maximum, en recopiant une phrase.",
+                    "Depuis l'écran de blocage : ${Store.EMERGENCY_MINUTES} minutes de pause, ${Store.EMERGENCY_PER_DAY} fois par jour maximum, en maintenant le bouton 10 secondes.",
                     Store.emergencyEnabled, enabled = !locked || Store.emergencyEnabled,
                 ) { Store.emergencyEnabled = it }
             }
@@ -102,7 +130,7 @@ fun SettingsScreen() {
         SectionTitle("Comment ça marche")
         CardBox {
             Column {
-                Text("• Tâche à cocher : dès son heure, le téléphone est bloqué jusqu'à ce que tu la coches. Elle se remet à zéro chaque jour.", style = MaterialTheme.typography.bodySmall)
+                Text("• Tâche à cocher : dès son heure, tout l'écran est verrouillé jusqu'à ce que tu la valides deux fois (honnêtement). Si ce n'est pas fait, « Je m'y mets » lance un minuteur, même d'1 minute.", style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(6.dp))
                 Text("• Session : le téléphone est bloqué pendant la plage horaire (ex. Lecture 21:00–22:00).", style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(6.dp))

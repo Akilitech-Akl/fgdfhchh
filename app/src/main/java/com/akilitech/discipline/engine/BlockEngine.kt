@@ -18,6 +18,14 @@ data class BlockState(
     val focusUntil: Long,
     val pauseUntil: Long,
     val extraAllowed: Set<String>,
+    /** Blocage total : rien ne passe à part les appels (et les apps propres à la règle). */
+    val total: Boolean = true,
+    /** Tâche sur laquelle tu es en train de travailler (« je m'y mets »). */
+    val timerTask: Rule? = null,
+    val timerStart: Long = 0L,
+    val timerUntil: Long = 0L,
+    val focusStart: Long = 0L,
+    val focusLabel: String = "Focus",
 ) {
     val blocked: Boolean get() = restricted && !paused
 }
@@ -35,9 +43,30 @@ object BlockEngine {
         val nowMs = System.currentTimeMillis()
         val focus = Store.focusUntil.takeIf { it > nowMs } ?: 0L
         val pause = Store.pauseUntil.takeIf { it > nowMs } ?: 0L
-        val restricted = pending.isNotEmpty() || sessions.isNotEmpty() || focus > 0
-        val extra = (pending.flatMap { it.extraApps } + sessions.flatMap { it.rule.extraApps }).toSet()
-        return BlockState(restricted, pause > 0, pending, sessions, focus, pause, extra)
+        val timerId = Store.taskTimerId
+        val timerUntil = Store.taskTimerUntil
+        val timerTask = if (timerId != null && timerUntil > nowMs && timerId !in done)
+            rules.firstOrNull { it.id == timerId } else null
+        val restricted = pending.isNotEmpty() || sessions.isNotEmpty() || focus > 0 || timerTask != null
+        val extra = (pending.flatMap { it.extraApps } + sessions.flatMap { it.rule.extraApps } +
+            (timerTask?.extraApps ?: emptySet())).toSet()
+        val total = pending.any { it.totalBlock } || sessions.any { it.rule.totalBlock } ||
+            (focus > 0 && Store.focusTotal) || timerTask != null
+        return BlockState(
+            restricted = restricted,
+            paused = pause > 0,
+            pendingTasks = pending,
+            sessions = sessions,
+            focusUntil = focus,
+            pauseUntil = pause,
+            extraAllowed = extra,
+            total = total,
+            timerTask = timerTask,
+            timerStart = if (timerTask != null) Store.taskTimerStart else 0L,
+            timerUntil = if (timerTask != null) timerUntil else 0L,
+            focusStart = if (focus > 0) Store.focusStart else 0L,
+            focusLabel = Store.focusLabel,
+        )
     }
 
     fun isScheduledOn(rule: Rule, date: LocalDate) = date.dayOfWeek.value in rule.days
