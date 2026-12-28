@@ -119,12 +119,12 @@ fun ProgramScreen() {
     }
 
     if (creating) {
-        RuleEditor(initial = null, locked = false, onDismiss = { creating = false }, onSave = {
+        RuleEditor(initial = null, locked = false, appsLocked = locked, onDismiss = { creating = false }, onSave = {
             Store.saveRule(it); creating = false
         }, onDelete = null)
     }
     editing?.let { r ->
-        RuleEditor(initial = r, locked = locked, onDismiss = { editing = null }, onSave = {
+        RuleEditor(initial = r, locked = locked, appsLocked = locked, onDismiss = { editing = null }, onSave = {
             Store.saveRule(it); editing = null
         }, onDelete = { Store.deleteRule(r.id); editing = null })
     }
@@ -171,6 +171,8 @@ private fun RuleList(rules: List<Rule>, locked: Boolean, onEdit: (Rule) -> Unit)
 fun RuleEditor(
     initial: Rule?,
     locked: Boolean,
+    /** Pendant un blocage strict, impossible d'ajouter des apps autorisées (même à une nouvelle règle). */
+    appsLocked: Boolean,
     onDismiss: () -> Unit,
     onSave: (Rule) -> Unit,
     onDelete: (() -> Unit)?,
@@ -305,7 +307,11 @@ fun RuleEditor(
                     }
                     Spacer(Modifier.height(8.dp))
                 }
-                OutlinedButton(onClick = { pickApps = true }, enabled = !readOnly) {
+                if (appsLocked) {
+                    InfoLine("Verrouillé pendant le blocage en cours (mode strict).")
+                    Spacer(Modifier.height(6.dp))
+                }
+                OutlinedButton(onClick = { pickApps = true }, enabled = !readOnly && !appsLocked) {
                     Text(if (apps.isEmpty()) "Choisir des applications" else "Modifier la liste")
                 }
 

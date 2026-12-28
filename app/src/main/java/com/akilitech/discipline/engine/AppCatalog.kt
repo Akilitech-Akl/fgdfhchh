@@ -33,6 +33,10 @@ object AppCatalog {
         "com.coloros.safecenter",
         "com.samsung.android.lool", // Entretien de l'appareil (Samsung)
         "com.samsung.android.sm.devicesecurity",
+        "com.samsung.accessibility", // pages Accessibilité de One UI
+        "com.samsung.android.forest", // Bien-être numérique (Samsung)
+        "com.google.android.apps.wellbeing",
+        "com.samsung.android.app.routines", // Modes et routines
     )
 
     /** Appels téléphoniques : toujours autorisés, même en blocage total. */
@@ -47,6 +51,8 @@ object AppCatalog {
         "com.android.emergency",
         "com.google.android.apps.safetyhub",
         "com.android.stk",
+        "com.sec.android.app.safetyassurance", // SOS Samsung
+        "com.samsung.android.app.telephonyui",
     )
 
     /** Fenêtres système qui ne doivent ni bloquer ni débloquer. */

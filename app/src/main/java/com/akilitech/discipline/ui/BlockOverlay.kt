@@ -142,12 +142,17 @@ fun BlockOverlay(blockedPkg: String?, actions: BlockActions) {
                     val endMs = session.endsAt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
                     TimerHero("Session", session.rule.name, endMs - durMin * 60_000, endMs, now, Violet)
                 }
-                else -> LockHero()
+                state.pendingTasks.isEmpty() -> LockHero()
+                else -> {
+                    Text("Ce moment est réservé.", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Ink, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(6.dp))
+                    Text("D'abord l'essentiel, ensuite le reste.", color = Muted, textAlign = TextAlign.Center)
+                }
             }
 
             // ---------- Tâches à valider ----------
             if (timer == null && state.pendingTasks.isNotEmpty()) {
-                Spacer(Modifier.height(26.dp))
+                Spacer(Modifier.height(20.dp))
                 SectionTitle("Pour déverrouiller", Modifier.fillMaxWidth())
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     state.pendingTasks.forEach { t ->
@@ -214,7 +219,7 @@ fun BlockOverlay(blockedPkg: String?, actions: BlockActions) {
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable { ideaIndex = (ideaIndex + 1) % IDEAS.size }
-                                .padding(vertical = 4.dp),
+                                .padding(vertical = 12.dp),
                         )
                     }
                 }
@@ -227,8 +232,11 @@ fun BlockOverlay(blockedPkg: String?, actions: BlockActions) {
                 Spacer(Modifier.height(10.dp))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                SmallAction("📞 Répondre à un appel", Modifier.weight(1f)) { actions.callPass() }
-                SmallAction("🚨 Appel d'urgence", Modifier.weight(1f)) { actions.emergencyCall() }
+                SmallAction(
+                    if (Store.canUseCallPass()) "📞 Répondre\nà un appel" else "📞 Déjà utilisé\n(10 min)",
+                    Modifier.weight(1f),
+                ) { actions.callPass() }
+                SmallAction("🚨 Appel\nd'urgence", Modifier.weight(1f)) { actions.emergencyCall() }
             }
             if (Store.emergencyEnabled) {
                 val left = Store.EMERGENCY_PER_DAY - Store.emergenciesUsedToday()
@@ -280,9 +288,9 @@ private fun LockHero() {
         contentAlignment = Alignment.Center,
     ) { Icon(Icons.Default.Lock, null, tint = Accent, modifier = Modifier.size(56.dp)) }
     Spacer(Modifier.height(20.dp))
-    Text("Pas maintenant.", fontSize = 34.sp, fontWeight = FontWeight.Bold, color = Ink)
+    Text("Ce moment est réservé.", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Ink, textAlign = TextAlign.Center)
     Spacer(Modifier.height(6.dp))
-    Text("D'abord l'essentiel. Ensuite, le reste.", color = Muted, textAlign = TextAlign.Center)
+    Text("D'abord l'essentiel, ensuite le reste.", color = Muted, textAlign = TextAlign.Center)
 }
 
 @Composable
@@ -295,7 +303,7 @@ private fun PendingTaskCard(task: Rule, onDone: () -> Unit, onStart: () -> Unit)
             .padding(18.dp)
     ) {
         Text(task.name, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Ink)
-        Text("Ton téléphone reste verrouillé tant que ce n'est pas fait.", color = Muted, style = MaterialTheme.typography.bodySmall)
+        Text("Une fois fait, ton téléphone se libère.", color = Muted, style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.weight(1f)) { BigButton("C'est fait", onClick = onDone) }
@@ -308,12 +316,13 @@ private fun PendingTaskCard(task: Rule, onDone: () -> Unit, onStart: () -> Unit)
 private fun SmallAction(text: String, modifier: Modifier, onClick: () -> Unit) {
     Box(
         modifier
-            .height(48.dp)
+            .height(56.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(Card1)
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(text, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 2, textAlign = TextAlign.Center)
     }
 }

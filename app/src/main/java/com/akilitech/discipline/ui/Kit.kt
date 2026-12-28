@@ -218,7 +218,7 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
             .clip(RoundedCornerShape(50))
             .background(if (selected) Accent else Card2)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 9.dp),
+            .padding(horizontal = 18.dp, vertical = 13.dp),
     ) {
         Text(text, color = if (selected) OnAccent else Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
     }

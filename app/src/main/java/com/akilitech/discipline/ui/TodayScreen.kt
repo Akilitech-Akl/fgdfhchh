@@ -141,7 +141,7 @@ fun TodayScreen(onOpenProgram: () -> Unit) {
                             if (!Store.strictMode) {
                                 Text(
                                     "Arrêter", color = Muted,
-                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { Store.focusUntil = 0 }.padding(vertical = 6.dp),
+                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { Store.focusUntil = 0 }.padding(vertical = 12.dp, horizontal = 4.dp),
                                 )
                             }
                         }
@@ -149,7 +149,7 @@ fun TodayScreen(onOpenProgram: () -> Unit) {
                 } else {
                     Column {
                         Text("FOCUS", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.5.sp)
-                        Text("Je dois travailler", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text("Focus travail", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                         Text(
                             "Choisis ta durée, ton téléphone se verrouille entièrement.",
                             color = Ink.copy(alpha = 0.7f), style = MaterialTheme.typography.bodyMedium,

@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.akilitech.discipline.data.Rule
+import kotlinx.coroutines.delay
 
 enum class ConfirmStep { ASK1, ASK2, ENCOURAGE }
 
@@ -56,7 +58,14 @@ fun TaskConfirmSheet(
     onStartTimer: (Int) -> Unit,
 ) {
     var step by remember(task.id, initialStep) { mutableStateOf(initialStep) }
-    var minutes by remember { mutableIntStateOf(10) }
+    var minutes by remember { mutableIntStateOf(2) }
+    // Étape 2 : 3 secondes pour vraiment réfléchir avant de pouvoir dire oui.
+    var ready by remember(step) { mutableStateOf(step != ConfirmStep.ASK2) }
+    LaunchedEffect(step) {
+        if (step == ConfirmStep.ASK2) {
+            delay(3000); ready = true
+        }
+    }
     val noRipple = remember { MutableInteractionSource() }
 
     Box(
@@ -85,8 +94,8 @@ fun TaskConfirmSheet(
                     when (s) {
                         ConfirmStep.ASK1 -> {
                             Badge("1 / 2", Accent)
-                            Title("C'est vraiment fait ?")
-                            Body("« ${task.name} »\nPrends une seconde pour y repenser honnêtement.")
+                            Title("Est-ce que tu l'as vraiment fait ?")
+                            Body("« ${task.name} »\nPrends une seconde, honnêtement.")
                             Spacer(Modifier.height(24.dp))
                             BigButton("Oui, c'est fait") { step = ConfirmStep.ASK2 }
                             Spacer(Modifier.height(10.dp))
@@ -94,25 +103,30 @@ fun TaskConfirmSheet(
                         }
                         ConfirmStep.ASK2 -> {
                             Badge("2 / 2", Violet)
-                            Title("En ton âme et conscience…")
-                            Body("…et devant Dieu, as-tu vraiment fait « ${task.name} » ?")
+                            Title("En ton âme et conscience, devant Dieu…")
+                            Body("…as-tu vraiment fait « ${task.name} » ?\nIl n'y a que toi et Lui pour le savoir.")
                             Spacer(Modifier.height(24.dp))
-                            BigButton("Oui, devant Dieu, je l'ai fait", color = Good, contentColor = Bg) { onConfirmed() }
+                            HoldButton(
+                                text = if (ready) "Maintiens : oui, je l'ai fait" else "Prends un instant…",
+                                holdMs = 2_500,
+                                enabled = ready,
+                                color = Good,
+                            ) { onConfirmed() }
                             Spacer(Modifier.height(10.dp))
-                            GhostButton("Non, pas vraiment") { step = ConfirmStep.ENCOURAGE }
+                            GhostButton("Non, pas encore") { step = ConfirmStep.ENCOURAGE }
                         }
                         ConfirmStep.ENCOURAGE -> {
                             Badge("Courage", Good)
-                            Title("Ce n'est pas grave.")
+                            Title("Ce n'est pas grave. Commence maintenant.")
                             Body(
-                                "Tu n'as pas besoin d'y passer une heure.\n" +
+                                "Pas besoin d'une heure.\n" +
                                     "Prends 10 minutes. Même 2 minutes. Même 1 minute.\n\n" +
-                                    "Ce qui compte, c'est de t'y consacrer vraiment."
+                                    "Tant que tu t'y consacres vraiment, c'est gagné."
                             )
                             Spacer(Modifier.height(20.dp))
                             MinutesPicker(minutes, { minutes = it }, presets = listOf(1, 2, 5, 10, 15, 30))
                             Spacer(Modifier.height(22.dp))
-                            BigButton("Je m'y mets maintenant · $minutes min") { onStartTimer(minutes) }
+                            BigButton("Je commence · $minutes min") { onStartTimer(minutes) }
                             Spacer(Modifier.height(6.dp))
                             Text(
                                 "Plus tard",

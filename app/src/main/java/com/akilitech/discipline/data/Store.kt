@@ -25,8 +25,6 @@ object Store {
         "com.google.android.dialer", "com.samsung.android.dialer", "com.android.dialer",
         "com.google.android.apps.messaging", "com.samsung.android.messaging", "com.android.mms",
         "com.google.android.contacts", "com.samsung.android.app.contacts", "com.android.contacts",
-        // Recherche / lecture en ligne
-        "com.android.chrome",
         // Réveil
         "com.google.android.deskclock", "com.sec.android.app.clockpackage", "com.android.deskclock",
     )
@@ -198,11 +196,16 @@ object Store {
 
     // ---------- Laissez-passer appel (45 s pour décrocher) ----------
 
-    var callPassUntil: Long
-        get() = prefs.getLong("callPass", 0L)
-        set(v) {
-            prefs.edit().putLong("callPass", v).apply(); bump()
-        }
+    val callPassUntil: Long get() = prefs.getLong("callPass", 0L)
+
+    /** Au plus un laissez-passer toutes les 10 minutes. */
+    fun canUseCallPass(): Boolean = System.currentTimeMillis() - prefs.getLong("callPassAt", 0L) > 10 * 60_000L
+
+    fun useCallPass() {
+        val now = System.currentTimeMillis()
+        prefs.edit().putLong("callPass", now + 45_000).putLong("callPassAt", now).apply()
+        bump()
+    }
 
     // ---------- Réglages ----------
 

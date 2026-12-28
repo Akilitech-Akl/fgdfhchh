@@ -67,9 +67,9 @@ fun FocusSetupSheet(guardOn: Boolean, onDismiss: () -> Unit, onStart: (minutes: 
                 )
             }
             Spacer(Modifier.height(8.dp))
-            Text("Focus", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = Ink)
+            Text("Focus travail", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = Ink)
             Text(
-                "Choisis ta durée. Pendant ce temps, ton téléphone est verrouillé.",
+                "Tu choisis la durée. Ton téléphone se tait : tout est bloqué sauf les appels.",
                 color = Muted,
                 modifier = Modifier.padding(top = 4.dp),
             )
