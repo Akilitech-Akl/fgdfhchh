@@ -102,7 +102,7 @@ object BlockEngine {
     fun streak(today: LocalDate = LocalDate.now()): Int {
         val tasks = Store.rules().filter { it.enabled && it.type == RuleType.TASK }
         if (tasks.isEmpty()) return 0
-        fun tasksOn(d: LocalDate) = tasks.filter { isScheduledOn(it, d) }
+        fun tasksOn(d: LocalDate) = tasks.filter { isScheduledOn(it, d) && d.toEpochDay() >= it.createdDay }
         fun allDone(d: LocalDate): Boolean {
             val ts = tasksOn(d)
             return ts.isNotEmpty() && Store.completed(d).containsAll(ts.map { it.id })

@@ -257,8 +257,8 @@ fun BlockOverlay(blockedPkg: String?, actions: BlockActions) {
                 task = t,
                 initialStep = confirmStep,
                 onDismiss = { confirmTask = null },
-                onConfirmed = {
-                    Store.setCompleted(t.id, true)
+                onConfirmed = { day ->
+                    Store.setCompleted(t.id, true, day)
                     confirmTask = null
                     actions.refresh()
                 },

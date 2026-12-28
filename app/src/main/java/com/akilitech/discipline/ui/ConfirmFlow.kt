@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.akilitech.discipline.data.Rule
 import kotlinx.coroutines.delay
+import java.time.LocalDate
 
 enum class ConfirmStep { ASK1, ASK2, ENCOURAGE }
 
@@ -54,9 +55,11 @@ fun TaskConfirmSheet(
     task: Rule,
     initialStep: ConfirmStep,
     onDismiss: () -> Unit,
-    onConfirmed: () -> Unit,
+    onConfirmed: (day: LocalDate) -> Unit,
     onStartTimer: (Int) -> Unit,
 ) {
+    // Le jour est fixé à l'ouverture : valider à 00:00:30 ne coche pas la tâche du lendemain.
+    val day = remember(task.id) { LocalDate.now() }
     var step by remember(task.id, initialStep) { mutableStateOf(initialStep) }
     var minutes by remember { mutableIntStateOf(2) }
     // Étape 2 : 3 secondes pour vraiment réfléchir avant de pouvoir dire oui.
@@ -111,7 +114,7 @@ fun TaskConfirmSheet(
                                 holdMs = 2_500,
                                 enabled = ready,
                                 color = Good,
-                            ) { onConfirmed() }
+                            ) { onConfirmed(day) }
                             Spacer(Modifier.height(10.dp))
                             GhostButton("Non, pas encore") { step = ConfirmStep.ENCOURAGE }
                         }

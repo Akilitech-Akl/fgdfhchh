@@ -26,6 +26,8 @@ data class Rule(
     val enabled: Boolean = true,
     /** true = blocage total (seuls les appels passent). false = les apps autorisées restent utilisables. */
     val totalBlock: Boolean = true,
+    /** Jour de création (epochDay) : la série ne compte pas les jours d'avant. 0 = inconnu. */
+    val createdDay: Long = java.time.LocalDate.now().toEpochDay(),
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
@@ -37,6 +39,7 @@ data class Rule(
         put("apps", JSONArray(extraApps.toList()))
         put("enabled", enabled)
         put("total", totalBlock)
+        put("created", createdDay)
     }
 
     companion object {
@@ -54,6 +57,7 @@ data class Rule(
                 else (0 until appsArr.length()).map { appsArr.getString(it) }.toSet(),
                 enabled = o.optBoolean("enabled", true),
                 totalBlock = o.optBoolean("total", true),
+                createdDay = o.optLong("created", 0L),
             )
         }
     }

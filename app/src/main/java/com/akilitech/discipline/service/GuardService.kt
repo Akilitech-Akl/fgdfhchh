@@ -172,7 +172,7 @@ class GuardService : AccessibilityService() {
             if (!Store.canUseCallPass()) return
             Store.useCallPass()
             performGlobalAction(GLOBAL_ACTION_HOME)
-            hideOverlay()
+            handler.post { hideOverlay() }
         }
 
         override fun emergencyCall() {
@@ -184,7 +184,7 @@ class GuardService : AccessibilityService() {
 
         override fun pause() {
             Store.useEmergency()
-            hideOverlay()
+            handler.post { hideOverlay() }
         }
 
         override fun refresh() {
@@ -194,7 +194,7 @@ class GuardService : AccessibilityService() {
 
     private fun startGrace() {
         graceUntil = android.os.SystemClock.elapsedRealtime() + 1_500
-        hideOverlay()
+        handler.post { hideOverlay() }
     }
 
     private var focusRequest: AudioFocusRequest? = null

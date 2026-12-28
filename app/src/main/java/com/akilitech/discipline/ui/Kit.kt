@@ -245,7 +245,7 @@ fun MinutesPicker(value: Int, onChange: (Int) -> Unit, presets: List<Int>, max: 
         Row(verticalAlignment = Alignment.CenterVertically) {
             RoundButton("−") {
                 val step = if (value <= 10) 1 else if (value <= 60) 5 else 15
-                onChange((value - step).coerceAtLeast(1))
+                onChange((((value - 1) / step) * step).coerceAtLeast(1))
             }
             Column(Modifier.width(150.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("$value", fontSize = 60.sp, fontWeight = FontWeight.Bold, color = Ink)
@@ -253,7 +253,7 @@ fun MinutesPicker(value: Int, onChange: (Int) -> Unit, presets: List<Int>, max: 
             }
             RoundButton("+") {
                 val step = if (value < 10) 1 else if (value < 60) 5 else 15
-                onChange((value + step).coerceAtMost(max))
+                onChange(((value + step) / step * step).coerceAtMost(max))
             }
         }
         Spacer(Modifier.height(16.dp))

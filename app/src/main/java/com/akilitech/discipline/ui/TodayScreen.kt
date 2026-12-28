@@ -1,6 +1,7 @@
 package com.akilitech.discipline.ui
 
 import android.app.Activity
+import androidx.activity.compose.BackHandler
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -82,6 +83,10 @@ fun TodayScreen(onOpenProgram: () -> Unit) {
     var confirmTask by remember { mutableStateOf<Rule?>(null) }
     var confirmStep by remember { mutableStateOf(ConfirmStep.ASK1) }
     var showFocus by remember { mutableStateOf(false) }
+    var uncheckTask by remember { mutableStateOf<Rule?>(null) }
+    BackHandler(enabled = showFocus || confirmTask != null) {
+        showFocus = false; confirmTask = null
+    }
     val locked = Store.strictMode && state.restricted
     val doneCount = todayTasks.count { it.id in done }
 
@@ -219,8 +224,11 @@ fun TodayScreen(onOpenProgram: () -> Unit) {
                     val working = state.timerTask?.id == task.id
                     TaskRow(task, isDone, blocking, working, onClick = {
                         if (!isDone) {
-                            confirmStep = ConfirmStep.ASK1; confirmTask = task
-                        } else if (!locked) Store.setCompleted(task.id, false)
+                            // Valider en avance : seulement dans les 2 h avant l'heure. Sinon, on propose de s'y mettre.
+                            val early = task.startMin - (nowDt.hour * 60 + nowDt.minute) > 120
+                            confirmStep = if (early) ConfirmStep.ENCOURAGE else ConfirmStep.ASK1
+                            confirmTask = task
+                        } else if (!locked) uncheckTask = task
                     })
                 }
             }
@@ -249,6 +257,17 @@ fun TodayScreen(onOpenProgram: () -> Unit) {
             Spacer(Modifier.height(32.dp))
         }
 
+        uncheckTask?.let { t ->
+            AlertDialog(
+                onDismissRequest = { uncheckTask = null },
+                title = { Text("Décocher « ${t.name} » ?") },
+                text = { Text("La tâche redeviendra à faire (et peut reverrouiller le téléphone).") },
+                confirmButton = {
+                    TextButton(onClick = { Store.setCompleted(t.id, false); uncheckTask = null }) { Text("Décocher") }
+                },
+                dismissButton = { TextButton(onClick = { uncheckTask = null }) { Text("Annuler") } },
+            )
+        }
         if (showFocus) {
             FocusSetupSheet(
                 guardOn = guardOn,
@@ -265,8 +284,8 @@ fun TodayScreen(onOpenProgram: () -> Unit) {
                 task = t,
                 initialStep = confirmStep,
                 onDismiss = { confirmTask = null },
-                onConfirmed = {
-                    Store.setCompleted(t.id, true)
+                onConfirmed = { day ->
+                    Store.setCompleted(t.id, true, day)
                     confirmTask = null
                 },
                 onStartTimer = { min ->
